@@ -173,8 +173,12 @@ kern_return_t is_io_service_open_extended
 	if (*result == kIOReturnSuccess && client)
 	{
 		*connection = client->port();
-		// The reply carries a send right of its own; drop ours afterwards.
-		client->releaseLater();
+		// The reply copies a send right to the caller; drop ours afterwards,
+		// but only for a user client created just for this call. A service
+		// that is its own user client (IOSurfaceRoot) keeps the right that
+		// keeps its port, its registry matches and the object alive.
+		if (client != s)
+			client->releaseLater();
 	}
 	else if (*result == kIOReturnSuccess)
 		*result = kIOReturnUnsupported;
